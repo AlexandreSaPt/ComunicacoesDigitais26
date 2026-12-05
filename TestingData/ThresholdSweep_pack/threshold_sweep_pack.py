@@ -8,19 +8,19 @@ import glob
 import os
 import time
 import matplotlib
+# Tem de ser chamado antes de importar o pyplot (evita o UserWarning do backend)
+matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import numpy as np
 import pmt
 from gnuradio import gr
 from top_block import top_block  # ficheiro gerado pelo GRC (No GUI)
 
-matplotlib.use('Agg')
-
 # ==============================================================================
 # CONFIGURAÇÃO DE PASTAS E THRESHOLDS
 # ==============================================================================
-PASTA_ENTRADA = "/mnt/c/Users/josed/Universidade/ComDig/Testing Data/Adalm-Pluto_Recording/To test"
-PASTA_SAIDA = "/mnt/c/Users/josed/Universidade/ComDig/Testing Data/Adalm-Pluto_Recording/Results"
+PASTA_ENTRADA = "/mnt/c/Users/josed/Universidade/ComDig/TestingData/Adalm-Pluto_Recording/To test"
+PASTA_SAIDA = "/mnt/c/Users/josed/Universidade/ComDig/TestingData/Adalm-Pluto_Recording/Results"
 
 thresholds = np.linspace(0.2, 0.9, 80)
 
@@ -83,13 +83,11 @@ passos_concluidos = 0
 for idx_f, caminho_ficheiro in enumerate(ficheiros_bin):
     nome_base = os.path.splitext(os.path.basename(caminho_ficheiro))[0]
 
-    print("=" * 70)
     print(
         "[{}/{}] Processando ficheiro: {}".format(
             idx_f + 1, total_ficheiros, os.path.basename(caminho_ficheiro)
         )
     )
-    print("=" * 70)
 
     pacotes = []
 
@@ -98,6 +96,13 @@ for idx_f, caminho_ficheiro in enumerate(ficheiros_bin):
 
         contador = PacketCounter()
         tb.msg_connect((tb.ieee802_11_ofdm_decode_mac_0, 'out'), (contador, 'in'))
+
+        # Calar o "MESSAGE DEBUG PRINT" do top_block: durante o sweep só queremos
+        # a linha de progresso de cada iteração no terminal.
+        tb.msg_disconnect(
+            (tb.ieee802_11_ofdm_decode_mac_0, 'out'),
+            (tb.blocks_message_debug_0, 'print'),
+        )
 
         t0 = time.time()
         tb.start()

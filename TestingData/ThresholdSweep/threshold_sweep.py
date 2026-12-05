@@ -19,8 +19,8 @@ matplotlib.use('Agg')
 # ==============================================================================
 # CONFIGURAÇÃO DE PASTAS E THRESHOLDS
 # ==============================================================================
-PASTA_ENTRADA = "/mnt/c/Users/josed/Universidade/ComDig/Testing Data/Adalm-Pluto_Recording/To test"
-PASTA_SAIDA = "/mnt/c/Users/josed/Universidade/ComDig/Testing Data/Adalm-Pluto_Recording/Results"
+PASTA_ENTRADA = "../Adalm-Pluto_Recording/To test"
+PASTA_SAIDA = "../Adalm-Pluto_Recording/Results"
 
 thresholds = np.linspace(0.2, 0.9, 80)
 

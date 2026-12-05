@@ -4,8 +4,10 @@ import sys
 import numpy as np
 import adi
 
-# Pasta (caminho absoluto) onde os ficheiros vao ser gravados
-OUTPUT_DIR = "/mnt/c/Users/josed/Universidade/ComDig/Testing Data/Adalm-Pluto_Recording/Recordings"
+# Output folder, relative to the current working directory.
+# Run this script from the folder where the script itself lives, so that
+# "../Recordings" points to the folder next to the script's parent.
+OUTPUT_DIR = "../Recordings"
 
 BASE_FILENAME = "wifi_FEUPLibrary_4_dez_2026"
 #BASE_FILENAME = "wifi_FEUPNetworkLab_3_dez_2026"
@@ -22,8 +24,6 @@ TARGET_BYTES = 500 * 1024 * 1024      # 500 MB por ficheiro
 NORMALIZE = True
 
 # Cria a pasta de destino se nao existir
-if not os.path.isabs(OUTPUT_DIR):
-    sys.exit("ERRO: OUTPUT_DIR tem de ser um caminho absoluto: {}".format(OUTPUT_DIR))
 if not os.path.isdir(OUTPUT_DIR):
     os.makedirs(OUTPUT_DIR)
 
