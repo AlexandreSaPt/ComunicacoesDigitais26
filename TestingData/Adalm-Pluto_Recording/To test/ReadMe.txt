@@ -1,0 +1,1 @@
+This file should have all recordings to test, only fileName.bin will be tested
