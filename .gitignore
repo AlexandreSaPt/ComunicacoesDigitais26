@@ -17,3 +17,6 @@ gr-foo/
 # Pastas de gravações e dados pesados
 *.bin
 
+# ficheiros do trabalho
+Trabalho.grc
+top_block.py
