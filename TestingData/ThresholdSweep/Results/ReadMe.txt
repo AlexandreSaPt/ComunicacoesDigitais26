@@ -1,0 +1,1 @@
+Results of the given recording (file - Sample3_20MHz_Channel100.bin)

@@ -53,6 +53,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import pmt
 from gnuradio import gr, blocks
+import ieee802_11
 from top_block import top_block  # ficheiro gerado pelo GRC (No GUI)
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -82,6 +83,14 @@ LIMITE_ARRANQUE = 120
 # Ficheiro todo lido e contagem parada: e o fim normal do teste. So se espera
 # este tempo pelos ultimos PDUs que ainda estejam nos buffers.
 LIMITE_DRENAGEM = 5
+
+# Numero de amostras que o sync_short copia por cada deteccao (2. argumento
+# do ofdm_sync_short nesta versao do gr-ieee802-11). O top_block passa 5200,
+# ou seja ~65 simbolos OFDM: uma trama de 1500 bytes so cabe se for de ritmo
+# alto. Beacons e tramas de gestao a 6 Mbit/s (~250 bytes, ~85 simbolos) sao
+# cortadas e o decode_mac nunca as descodifica. 540*80 = 43200 e o valor de
+# referencia do gr-ieee802-11. 0 = nao mexer (fica o do top_block).
+MAX_SAMPLES_SYNC_SHORT = 43200
 
 
 # ==============================================================================
@@ -275,6 +284,8 @@ def preparar_ficheiro(caminho, cache):
 # ------------------------------------------------------------------------------
 _PATCH_DEBUG = [False]
 _PATCH_SOCKET = [False]
+_PATCH_SYNC = [False]
+_SYNC_MAX = [None]
 
 
 class SorvedouroNulo(gr.basic_block):
@@ -388,6 +399,30 @@ def _instalar_patch_socket_pdu():
     _PATCH_SOCKET[0] = True
 
 
+def _instalar_patch_sync_short(max_samples):
+    """Troca o max_samples (2. argumento) do ofdm_sync_short, em runtime.
+
+    Feito antes de construir o top_block, para nao ser preciso editar o
+    ficheiro gerado pelo GRC. Se max_samples for 0/None nao se mexe.
+    """
+    _SYNC_MAX[0] = int(max_samples) if max_samples else None
+    if _PATCH_SYNC[0] or _SYNC_MAX[0] is None:
+        return
+    try:
+        original = ieee802_11.ofdm_sync_short
+    except Exception:
+        return
+
+    def _sync_short(th, *rest):
+        m = _SYNC_MAX[0]
+        if m and len(rest) >= 1:
+            return original(th, m, *rest[1:])
+        return original(th, *rest)
+
+    ieee802_11.ofdm_sync_short = _sync_short
+    _PATCH_SYNC[0] = True
+
+
 def _parar(tb, limite=15.0):
     """tb.stop() pode bloquear para sempre; corre numa thread com limite."""
     def _stop():
@@ -469,6 +504,7 @@ def executar(caminho_exec, th, progresso=False):
         # socket_pdu sem thread (senao o tb.wait() pode nunca voltar).
         _instalar_patch_socket_pdu()
         _instalar_patch_debug()
+        _instalar_patch_sync_short(_SYNC_MAX[0])
         # E nada do grafo (Python ou C) chega ao terminal enquanto corre.
         silencio.entrar()
         estado["estagio"] = "a construir o top_block"
@@ -689,6 +725,10 @@ def main(argv=None):
     p.add_argument("-j", "--processos", type=int, default=N_PROCESSOS)
     p.add_argument("--no-cache", action="store_true",
                    help="nao copiar os .bin para /dev/shm")
+    p.add_argument("--max-samples", type=int, default=MAX_SAMPLES_SYNC_SHORT,
+                   help="amostras por deteccao no sync_short (43200 = 540 "
+                        "simbolos; 5200 = o valor do top_block, so ~65 simbolos; "
+                        "0 = nao mexer)")
     p.add_argument("--log", action="store_true", help="eixo Y em escala logaritmica")
     p.add_argument("--so", default=None, help="so ficheiros que contenham este texto")
     args = p.parse_args(argv)
@@ -707,12 +747,15 @@ def main(argv=None):
 
     thresholds = np.linspace(args.th_min, args.th_max, args.pontos)
     cache = None if args.no_cache else escolher_cache()
+    _SYNC_MAX[0] = args.max_samples or None
 
     print("Ficheiros: {} | thresholds: {} | testes: {} | processos: {}".format(
         len(ficheiros), len(thresholds), len(ficheiros) * len(thresholds),
         max(1, args.processos)))
-    print("Entrada: {}\nSaida:   {}\nCache:   {}\n".format(
+    print("Entrada: {}\nSaida:   {}\nCache:   {}".format(
         args.entrada, pasta_saida, cache or "(desligada)"))
+    print("sync_short max_samples: {}\n".format(
+        _SYNC_MAX[0] if _SYNC_MAX[0] else "(o do top_block)"))
     sys.stdout.flush()
 
     # O Pool e criado UMA vez, antes de qualquer flowgraph ter corrido neste
