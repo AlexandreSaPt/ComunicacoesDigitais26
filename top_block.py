@@ -19,15 +19,19 @@ from optparse import OptionParser
 import ieee802_11
 
 
+DEFAULT_FILE_PATH = '/mnt/c/Users/josed/Universidade/ComDig/Wifi_Project_Baseband_recordings/Sample3_20MHz_Channel100.bin'
+
+
 class top_block(gr.top_block):
 
-    def __init__(self, threshold=0.56):
+    def __init__(self, threshold=0.56, file_path=DEFAULT_FILE_PATH):
         gr.top_block.__init__(self, "Top Block")
 
         ##################################################
         # Parameters
         ##################################################
         self.threshold = threshold
+        self.file_path = file_path
 
         ##################################################
         # Variables
@@ -57,7 +61,7 @@ class top_block(gr.top_block):
         self.blocks_socket_pdu_0 = blocks.socket_pdu("UDP_SERVER", '', '52001', 10000, False)
         self.blocks_multiply_xx_0 = blocks.multiply_vcc(1)
         self.blocks_message_debug_0 = blocks.message_debug()
-        self.blocks_file_source_0 = blocks.file_source(gr.sizeof_gr_complex*1, '/mnt/c/Users/josed/Universidade/ComDig/Wifi_Project_Baseband_recordings/Sample3_20MHz_Channel100.bin', False)
+        self.blocks_file_source_0 = blocks.file_source(gr.sizeof_gr_complex*1, self.file_path, False)
         self.blocks_divide_xx_0 = blocks.divide_ff(1)
         self.blocks_delay_1 = blocks.delay(gr.sizeof_gr_complex*1, 240)
         self.blocks_delay_0 = blocks.delay(gr.sizeof_gr_complex*1, 16)
@@ -97,6 +101,13 @@ class top_block(gr.top_block):
 
     def set_threshold(self, threshold):
         self.threshold = threshold
+
+    def get_file_path(self):
+        return self.file_path
+
+    def set_file_path(self, file_path):
+        self.file_path = file_path
+        self.blocks_file_source_0.open(self.file_path, False)
 
     def get_window_size(self):
         return self.window_size
@@ -142,6 +153,9 @@ def argument_parser():
     parser.add_option(
         "", "--threshold", dest="threshold", type="eng_float", default=eng_notation.num_to_str(0.56),
         help="Set threshold [default=%default]")
+    parser.add_option(
+        "", "--file-path", dest="file_path", type="string", default=DEFAULT_FILE_PATH,
+        help="Set IQ file path [default=%default]")
     return parser
 
 
@@ -149,7 +163,7 @@ def main(top_block_cls=top_block, options=None):
     if options is None:
         options, _ = argument_parser().parse_args()
 
-    tb = top_block_cls(threshold=options.threshold)
+    tb = top_block_cls(threshold=options.threshold, file_path=options.file_path)
     tb.start()
     try:
         raw_input('Press Enter to quit: ')
